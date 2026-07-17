@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Startup Beta — AI Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+          },
+        },
+      },
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    .markdown-body h1,
+    .markdown-body h2,
+    .markdown-body h3 {
+      font-weight: 600;
+      margin-top: 1.25rem;
+      margin-bottom: 0.5rem;
+    }
+    .markdown-body h1 { font-size: 1.5rem; }
+    .markdown-body h2 { font-size: 1.25rem; }
+    .markdown-body h3 { font-size: 1.1rem; }
+    .markdown-body p { margin-bottom: 0.75rem; line-height: 1.7; }
+    .markdown-body ul,
+    .markdown-body ol {
+      margin: 0.75rem 0 0.75rem 1.25rem;
+      line-height: 1.7;
+    }
+    .markdown-body li { margin-bottom: 0.35rem; }
+    .markdown-body pre {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      padding: 1rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.875rem;
+    }
+    .markdown-body code {
+      background: #1e293b;
+      padding: 0.15rem 0.35rem;
+      border-radius: 0.25rem;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 0.875rem;
+    }
+    .markdown-body pre code {
+      background: transparent;
+      padding: 0;
+    }
+    .markdown-body blockquote {
+      border-left: 3px solid #64748b;
+      padding-left: 1rem;
+      color: #cbd5e1;
+      margin: 1rem 0;
+    }
+    .thinking-dots span {
+      animation: blink 1.4s infinite both;
+    }
+    .thinking-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .thinking-dots span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; }
+      40% { opacity: 1; }
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-slate-100 font-sans text-slate-900 antialiased">
+  <div class="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-6 sm:px-6 lg:px-8">
+    <header class="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-sm font-medium uppercase tracking-wider text-indigo-600">Startup Beta</p>
+        <h1 class="text-2xl font-bold tracking-tight sm:text-3xl">AI Generation Dashboard</h1>
+        <p class="mt-1 text-sm text-slate-600">
+          Local Ollama inference with a simple web interface.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 text-sm text-slate-500">
+        <span class="inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
+        Connected to backend
+      </div>
+    </header>
+
+    <main class="grid flex-1 gap-6 lg:grid-cols-2">
+      <!-- Input Window -->
+      <section class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-semibold">Input Window</h2>
+          <label class="flex items-center gap-2 text-sm text-slate-600">
+            Model
+            <input
+              id="model-input"
+              type="text"
+              value="llama3.2"
+              class="w-36 rounded-lg border border-slate-300 px-3 py-1.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
+            />
+          </label>
+        </div>
+
+        <textarea
+          id="prompt-input"
+          rows="14"
+          placeholder="Describe what you want the model to generate..."
+          class="min-h-[280px] flex-1 resize-y rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm leading-relaxed focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-200"
+        ></textarea>
+
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <p id="status-message" class="text-sm text-slate-500"></p>
+          <button
+            id="generate-btn"
+            type="button"
+            class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-300 disabled:cursor-not-allowed disabled:bg-indigo-300"
+          >
+            Generate
+          </button>
+        </div>
+      </section>
+
+      <!-- AI Response Window -->
+      <section class="flex flex-col rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-lg">
+        <div class="mb-4 flex items-center justify-between">
+          <h2 class="text-lg font-semibold text-slate-100">AI Response Window</h2>
+          <span id="response-meta" class="text-xs text-slate-400"></span>
+        </div>
+
+        <div
+          id="response-panel"
+          class="relative min-h-[320px] flex-1 overflow-y-auto rounded-xl border border-slate-700 bg-slate-950 p-5 text-slate-100"
+        >
+          <div id="response-placeholder" class="text-sm text-slate-500">
+            Generated output will appear here with markdown-style formatting.
+          </div>
+          <div id="response-loading" class="hidden text-sm text-slate-300">
+            Thinking<span class="thinking-dots"><span>.</span><span>.</span><span>.</span></span>
+          </div>
+          <div id="response-content" class="markdown-body hidden text-sm"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const promptInput = document.getElementById("prompt-input");
+    const modelInput = document.getElementById("model-input");
+    const generateBtn = document.getElementById("generate-btn");
+    const statusMessage = document.getElementById("status-message");
+    const responsePlaceholder = document.getElementById("response-placeholder");
+    const responseLoading = document.getElementById("response-loading");
+    const responseContent = document.getElementById("response-content");
+    const responseMeta = document.getElementById("response-meta");
+
+    function setLoading(isLoading) {
+      generateBtn.disabled = isLoading;
+      promptInput.disabled = isLoading;
+      modelInput.disabled = isLoading;
+      responseLoading.classList.toggle("hidden", !isLoading);
+      responsePlaceholder.classList.toggle("hidden", isLoading);
+      if (isLoading) {
+        responseContent.classList.add("hidden");
+        statusMessage.textContent = "";
+      }
+    }
+
+    function showError(message) {
+      responseContent.classList.remove("hidden");
+      responseContent.innerHTML = `<p class="text-rose-400">${message}</p>`;
+      statusMessage.textContent = message;
+      statusMessage.classList.add("text-rose-500");
+    }
+
+    async function generateResponse() {
+      const prompt = promptInput.value.trim();
+      const model = modelInput.value.trim();
+
+      if (!prompt) {
+        statusMessage.textContent = "Enter a prompt before generating.";
+        statusMessage.classList.remove("text-rose-500");
+        promptInput.focus();
+        return;
+      }
+
+      if (!model) {
+        statusMessage.textContent = "Enter a model name.";
+        statusMessage.classList.remove("text-rose-500");
+        modelInput.focus();
+        return;
+      }
+
+      setLoading(true);
+      statusMessage.classList.remove("text-rose-500");
+
+      try {
+        const response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, model }),
+        });
+
+        const payload = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+          const detail = payload.detail || "Request failed. Please try again.";
+          showError(typeof detail === "string" ? detail : JSON.stringify(detail));
+          return;
+        }
+
+        responsePlaceholder.classList.add("hidden");
+        responseContent.classList.remove("hidden");
+        responseContent.innerHTML = marked.parse(payload.response || "");
+        responseMeta.textContent = `Model: ${payload.model || model}`;
+        statusMessage.textContent = "Generation complete.";
+      } catch (error) {
+        showError("Network error. Is the backend running?");
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    generateBtn.addEventListener("click", generateResponse);
+
+    promptInput.addEventListener("keydown", (event) => {
+      if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
+        event.preventDefault();
+        generateResponse();
+      }
+    });
+  </script>
+</body>
+</html>
